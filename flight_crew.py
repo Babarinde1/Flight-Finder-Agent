@@ -1,17 +1,29 @@
 """Agents, tasks and crew for the multi-agent flight finder."""
 
 import datetime
+import os
 
 from crewai import LLM, Agent, Crew, Task
+from dotenv import load_dotenv
 
-from tools import browserbase, kayak
+load_dotenv()  # reads .env (OLLAMA_MODEL, BROWSERBASE_API_KEY) for both CLI and Streamlit
 
-# ---------- 1) Define LLM (DeepSeek-R1 served locally by Ollama) ----------
+from tools import browserbase, kayak  # noqa: E402
+
+# ---------- 1) Define LLM (served locally by Ollama) ----------
+# Set OLLAMA_MODEL in .env to change the model (default: deepseek-r1).
+# The "ollama/" prefix is REQUIRED: without it CrewAI assumes an OpenAI model and
+# fails with "Failed to connect to OpenAI API". We add it automatically if missing.
+MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile").strip()
+if not MODEL.startswith("openai/"):
+    MODEL = f"openai/{MODEL}"   # "openai/" tells CrewAI to use its native OpenAI client
+
 llm = LLM(
-    model="ollama/deepseek-r1",
-    base_url="http://localhost:11434",
+    model=MODEL,
+    base_url="https://api.groq.com/openai/v1",
+    api_key=os.getenv("GROQ_API_KEY"),
+    temperature=0.2,
 )
-
 # ---------- 2) Flight Search Agent ----------
 flights_agent = Agent(
     role="Flight Search Agent",
@@ -82,8 +94,5 @@ def find_flights(request: str):
 
 
 if __name__ == "__main__":
-    from dotenv import load_dotenv
-
-    load_dotenv()
     result = find_flights("flights from SF to New York on November 5th")
     print(result)

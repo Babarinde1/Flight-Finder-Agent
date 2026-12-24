@@ -3,3 +3,4 @@ streamlit
 playwright
 html2text
 python-dotenv
+litellm
